@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Disposable hosted runner only. Never accepts an APK or user data.
+set -euo pipefail
+mkdir -p out
+exec > >(tee out/evidence.txt) 2>&1
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+uname -m
+test "$(uname -m)" = x86_64
+grep -Eoc 'vmx|svm' /proc/cpuinfo || true
+ls -l /dev/kvm
+id -nG
+command -v sdkmanager
+sdkmanager --version
+adb version
+test -r /dev/kvm && test -w /dev/kvm || { echo "KVM access missing"; exit 3; }
+image='system-images;android-33;google_apis;x86_64'
+if ! command -v emulator >/dev/null; then sdkmanager --install emulator; fi
+emulator -version | head -n 2
+emulator -accel-check
+if ! test -f "$ANDROID_HOME/system-images/android-33/google_apis/x86_64/system.img";then
+  sdkmanager --install "$image" > "$RUNNER_TEMP/sdk-install.log" || { tail -c 1200 "$RUNNER_TEMP/sdk-install.log"; exit 1; }
+fi
+export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+echo no | avdmanager create avd -f -n Smoke -k "$image" -d pixel_4
+adb start-server
+export ANDROID_SERIAL=emulator-5584
+emulator @Smoke -port 5584 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -accel on -memory 2048 -cores 2 >"$RUNNER_TEMP/emulator.log" 2>&1 &
+pid=$!
+cleanup(){
+  status=$?
+  if ((status!=0));then tail -n 30 "$RUNNER_TEMP/emulator.log";fi
+  timeout 5 adb emu kill >/dev/null 2>&1 || kill "$pid" || true
+}
+trap cleanup EXIT
+until [[ "$(timeout 4 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]];do
+  kill -0 "$pid" && ((SECONDS<540)) || exit 1
+  sleep 4
+done
+echo "sys.boot_completed=1"
+adb get-state
+adb shell getprop ro.product.cpu.abi
+adb shell getprop ro.build.version.sdk
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+capture(){
+  sleep 3
+  adb shell dumpsys window | grep 'mCurrentFocus=' | grep com.android.settings
+  adb exec-out screencap -p > "out/$1.png"
+  file "out/$1.png" | grep 'PNG image'
+}
+adb shell am start -W -a android.settings.SETTINGS
+capture settings
+adb shell input swipe 480 1500 480 520 400
+adb shell am start -W -a android.settings.DISPLAY_SETTINGS
+capture display
+! cmp -s out/settings.png out/display.png || exit 1
+adb shell input keyevent BACK
+echo "Settings and Display captured, swipe and Back sent"
