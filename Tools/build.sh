@@ -35,6 +35,7 @@ case "${1:-all}" in
    xcrun lipo -verify_arch arm64 "$bundle/$executable"
   done
   (cd "$dir" && zip -qry product.ipa Payload && unzip -tq product.ipa)
+  python3 Tools/inspect_ipa.py "$dir/product.ipa"
   mv "$dir/product.ipa" "$dest"
   (cd out && shasum -a 256 "$scheme-UNSIGNED.ipa" | tee "$scheme-UNSIGNED.ipa.sha256")
   ;;
