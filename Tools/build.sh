@@ -26,7 +26,19 @@ for runtime in sorted(available,key=lambda key: not key.endswith(preferred)):
             print(d["udid"])
             sys.exit(0)
 sys.exit("No available iPhone runtime")' "$sdk")
-  xcodebuild "${common[@]}" -scheme Slengine -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO test 2>&1 | tee out/simulator.log
+  sim=(-scheme Slengine -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO)
+  if [[ "${GITHUB_ACTIONS:-}" == true ]];then
+    # Start a single simulator on the disposable worker while the test bundle compiles.
+    xcrun simctl bootstatus "$device" -b >out/boot.log 2>&1 &
+    boot_pid=$!
+  fi
+  xcodebuild "${common[@]}" "${sim[@]}" build-for-testing 2>&1 | tee out/simulator-build.log
+  if [[ -n "${boot_pid:-}" ]];then
+    wait "$boot_pid" || { tail -40 out/boot.log; exit 1; }
+    tail -6 out/boot.log
+  fi
+  xcodebuild "${common[@]}" "${sim[@]}" -test-timeouts-enabled YES \
+    -default-test-execution-time-allowance 90 test-without-building 2>&1 | tee out/simulator.log
   ;;
  PictureOnly|Slengine)
   scheme=$1

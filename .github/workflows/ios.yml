@@ -42,12 +42,12 @@ jobs:
           export PATH="$RUNNER_TEMP/xcodegen/bin:$PATH"
           bash Tools/build.sh prepare 2>&1 | tee out/setup.log
       - name: PictureOnly unsigned device
-        if: always() && steps.setup.outcome == 'success' && (inputs.target == 'all' || inputs.target == 'Devices' || inputs.target == 'PictureOnly')
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && (inputs.target == 'all' || inputs.target == 'Devices' || inputs.target == 'PictureOnly') }}
         run: |
           set -o pipefail
           bash Tools/build.sh PictureOnly 2>&1 | tee out/PictureOnly-complete.log
       - name: Slengine unsigned device with Broadcast
-        if: always() && steps.setup.outcome == 'success' && (inputs.target == 'all' || inputs.target == 'Devices' || inputs.target == 'Slengine')
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && (inputs.target == 'all' || inputs.target == 'Devices' || inputs.target == 'Slengine') }}
         run: |
           set -o pipefail
           bash Tools/build.sh Slengine 2>&1 | tee out/Slengine-complete.log
@@ -68,12 +68,13 @@ jobs:
           path: out/*.log
           retention-days: 3
       - name: Swift package tests
-        if: always() && steps.setup.outcome == 'success' && inputs.target == 'all'
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && inputs.target == 'all' }}
         run: |
           set -o pipefail
           swift test 2>&1 | tee out/package.log
       - name: Simulator tests
-        if: always() && steps.setup.outcome == 'success' && (inputs.target == 'all' || inputs.target == 'Simulator')
+        timeout-minutes: 14
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && (inputs.target == 'all' || inputs.target == 'Simulator') }}
         run: bash Tools/build.sh Simulator
       - name: Save diagnostics
         if: always()
