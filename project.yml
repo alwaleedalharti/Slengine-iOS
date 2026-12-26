@@ -1,0 +1,80 @@
+name: Slengine
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+packages:
+  DraftKit:
+    path: .
+configFiles:
+  Debug: Config/Local.xcconfig
+  Release: Config/Local.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: 0.1.0
+    SUPPORTS_MACCATALYST: NO
+targetTemplates:
+  host:
+    type: application
+    platform: iOS
+    sources: [Host, Shared]
+    dependencies:
+      - package: DraftKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(HOST_BUNDLE_ID)
+        INFOPLIST_FILE: Config/Host.plist
+targets:
+  Slengine:
+    templates: [host]
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: Config/Group.entitlements
+    dependencies:
+      - target: Broadcast
+        embed: true
+  PictureOnly:
+    templates: [host]
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) SOLO"
+        INFOPLIST_FILE: Config/Solo.plist
+  Broadcast:
+    type: app-extension
+    platform: iOS
+    sources: [Broadcast, Shared]
+    dependencies:
+      - package: DraftKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BROADCAST_BUNDLE_ID)
+        INFOPLIST_FILE: Config/Broadcast.plist
+        CODE_SIGN_ENTITLEMENTS: Config/Group.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+  DeviceTests:
+    platform: iOS
+    type: bundle.unit-test
+    sources: [DeviceTests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.SlengineTests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: Slengine
+      - package: DraftKit
+schemes:
+  Slengine:
+    build:
+      targets:
+        Slengine: all
+        DeviceTests: [test]
+    test:
+      targets: [DeviceTests]
+  PictureOnly:
+    build:
+      targets:
+        PictureOnly: all

@@ -1,0 +1,61 @@
+name: iOS unsigned
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        options: [all, PictureOnly, Slengine, Simulator]
+        default: all
+        description: Build or test only the requested target
+permissions:
+  contents: read
+jobs:
+  apple:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      REQUEST: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Xcode, SDK, Swift package and project
+        id: setup
+        run: |
+          set -eo pipefail
+          mkdir -p out
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          bash Tools/build.sh prepare 2>&1 | tee out/setup.log
+      - name: PictureOnly unsigned device
+        if: always() && steps.setup.outcome == 'success' && (inputs.target == 'all' || inputs.target == 'PictureOnly')
+        run: bash Tools/build.sh PictureOnly
+      - name: Slengine unsigned device with Broadcast
+        if: always() && steps.setup.outcome == 'success' && (inputs.target == 'all' || inputs.target == 'Slengine')
+        run: bash Tools/build.sh Slengine
+      - name: Save verified device archives
+        if: always() && hashFiles('out/*-UNSIGNED.ipa') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Slengine-UNSIGNED
+          path: |
+            out/*-UNSIGNED.ipa
+            out/*.sha256
+          retention-days: 7
+      - name: Swift package tests
+        if: always() && steps.setup.outcome == 'success' && inputs.target == 'all'
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee out/package.log
+      - name: Simulator tests
+        if: always() && steps.setup.outcome == 'success' && (inputs.target == 'all' || inputs.target == 'Simulator')
+        run: bash Tools/build.sh Simulator
+      - name: Save diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Apple-logs
+          path: out/*.log
+          retention-days: 7

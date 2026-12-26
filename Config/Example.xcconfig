@@ -1,0 +1,4 @@
+HOST_BUNDLE_ID = org.example.slengine
+BROADCAST_BUNDLE_ID = $(HOST_BUNDLE_ID).broadcast
+DEVELOPMENT_TEAM =
+APP_GROUP_ID = group.org.example.slengine
