@@ -19,7 +19,7 @@ run_emulator() {
     emulator "$@"
   else
     test "${RUNNER_ENVIRONMENT:-}" = github-hosted || return 3
-    sudo -n -u "$(id -un)" -g kvm env HOME="$HOME" ANDROID_HOME="$ANDROID_HOME" \
+    sudo -n runuser -u "$(id -un)" -g kvm -- env HOME="$HOME" ANDROID_HOME="$ANDROID_HOME" \
       ANDROID_AVD_HOME="$ANDROID_AVD_HOME" "$ANDROID_HOME/emulator/emulator" "$@"
   fi
 }
@@ -39,7 +39,7 @@ fi
 echo no | avdmanager create avd -f -n Smoke -k "$image" -d pixel_4
 adb start-server
 export ANDROID_SERIAL=emulator-5584
-run_emulator @Smoke -port 5584 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -accel on -memory 2048 -cores 2 >"$RUNNER_TEMP/emulator.log" 2>&1 &
+run_emulator @Smoke -port 5584 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -accel on -memory 2048 -cores 2 >"$RUNNER_TEMP/emulator.log" 2>&1 &
 pid=$!
 cleanup(){
   status=$?
