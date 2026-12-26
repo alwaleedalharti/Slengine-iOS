@@ -12,20 +12,30 @@ id -nG
 command -v sdkmanager
 sdkmanager --version
 adb version
-test -r /dev/kvm && test -w /dev/kvm || { echo "KVM access missing"; exit 3; }
+# On disposable GitHub runners use the existing kvm group for the emulator
+# process only. Keep the runner UID and leave host device permissions intact.
+run_emulator() {
+  if [[ -r /dev/kvm && -w /dev/kvm ]];then
+    emulator "$@"
+  else
+    test "${RUNNER_ENVIRONMENT:-}" = github-hosted || return 3
+    sudo -n -u "$(id -un)" -g kvm env HOME="$HOME" ANDROID_HOME="$ANDROID_HOME" \
+      ANDROID_AVD_HOME="$ANDROID_AVD_HOME" "$ANDROID_HOME/emulator/emulator" "$@"
+  fi
+}
+export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 image='system-images;android-33;google_apis;x86_64'
 if ! command -v emulator >/dev/null; then sdkmanager --install emulator; fi
 emulator -version | head -n 2
-emulator -accel-check
+run_emulator -accel-check
 if ! test -f "$ANDROID_HOME/system-images/android-33/google_apis/x86_64/system.img";then
   sdkmanager --install "$image" > "$RUNNER_TEMP/sdk-install.log" || { tail -c 1200 "$RUNNER_TEMP/sdk-install.log"; exit 1; }
 fi
-export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
-mkdir -p "$ANDROID_AVD_HOME"
 echo no | avdmanager create avd -f -n Smoke -k "$image" -d pixel_4
 adb start-server
 export ANDROID_SERIAL=emulator-5584
-emulator @Smoke -port 5584 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -accel on -memory 2048 -cores 2 >"$RUNNER_TEMP/emulator.log" 2>&1 &
+run_emulator @Smoke -port 5584 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -accel on -memory 2048 -cores 2 >"$RUNNER_TEMP/emulator.log" 2>&1 &
 pid=$!
 cleanup(){
   status=$?
