@@ -4,8 +4,8 @@ on:
     inputs:
       platform:
         type: choice
-        options: [macos-26, macos-15, macos-26-intel]
-        default: macos-26
+        options: [macos-26-intel, macos-26, macos-15]
+        default: macos-26-intel
         description: Standard GitHub macOS image
       target:
         type: choice
@@ -18,8 +18,6 @@ jobs:
   apple:
     runs-on: ${{ inputs.platform == 'macos-15' && 'macos-15' || inputs.platform == 'macos-26-intel' && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 45
-    env:
-      HOMEBREW_NO_AUTO_UPDATE: "1"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -35,7 +33,10 @@ jobs:
           fi
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
-          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          curl --retry 2 --max-time 90 -fsSL https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o "$RUNNER_TEMP/xcodegen.zip"
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          export PATH="$RUNNER_TEMP/xcodegen/bin:$PATH"
           bash Tools/build.sh prepare 2>&1 | tee out/setup.log
       - name: PictureOnly unsigned device
         if: always() && steps.setup.outcome == 'success' && (inputs.target == 'all' || inputs.target == 'PictureOnly')
