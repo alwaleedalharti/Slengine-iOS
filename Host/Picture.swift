@@ -134,7 +134,7 @@ final class Picture: NSObject, ObservableObject, AVPictureInPictureSampleBufferP
   ) {}
   func pictureInPictureController(
     _ controller: AVPictureInPictureController, skipByInterval skipInterval: CMTime,
-    completionHandler: @escaping () -> Void
+    completion completionHandler: @escaping () -> Void
   ) { completionHandler() }
   private func draw() {
     let layer = surface.video

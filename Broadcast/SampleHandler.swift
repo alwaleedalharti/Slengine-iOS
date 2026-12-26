@@ -6,7 +6,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
   private var relay: Relay?
   private let channel = Files.channel, context = CIContext(options: [.cacheIntermediates: false])
   private var ticket: Ticket?, reader: Reader?, sequence = 0, orientation: UInt32 = 1
-  private var last = Double.negativeInfinity, stable = Stable()
+  private var last = -Double.infinity, stable = Stable()
   override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
     guard let t = channel?.ticket, (0..<180).contains(Date().timeIntervalSince(t.created)) else {
       return fail()
