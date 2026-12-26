@@ -32,7 +32,7 @@ sys.exit("No available iPhone runtime")' "$sdk")
   scheme=$1
   dest="$PWD/out/$scheme-UNSIGNED.ipa"
   rm -f "$dest" "$dest.sha256"
-  xcodebuild "${common[@]}" -scheme "$scheme" -destination 'generic/platform=iOS' -configuration Release ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "out/$scheme.log"
+  xcodebuild "${common[@]}" -scheme "$scheme" -destination 'generic/platform=iOS' -configuration Release ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
   dir=$(mktemp -d)
   trap 'rm -rf "$dir"' EXIT
   mkdir "$dir/Payload"
@@ -44,7 +44,7 @@ sys.exit("No available iPhone runtime")' "$sdk")
    executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$bundle/Info.plist")
    test -x "$bundle/$executable"
    xcrun lipo -info "$bundle/$executable"
-   xcrun lipo -verify_arch arm64 "$bundle/$executable"
+   xcrun lipo "$bundle/$executable" -verify_arch arm64
   done
   (cd "$dir" && zip -qry product.ipa Payload && unzip -tq product.ipa)
   python3 Tools/inspect_ipa.py "$dir/product.ipa"

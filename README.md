@@ -14,7 +14,7 @@ For the original developer’s iOS release, web application and licensing bounda
 
 ## Hosted validation
 
-Use `gh workflow run ios.yml --ref main -f platform=macos-26-intel -f target=all` inside a checkout. Target choices are all, PictureOnly, Slengine or Simulator. The two device steps run independently, followed by packaging and tests. Verify extracted archives using `python3 Tools/inspect_ipa.py *.ipa` and compare their included SHA-256 files. If a local CLI cannot follow the artifact redirect, use the Actions run page or the authenticated GitHub connector. Artifacts expire after seven days. Do not commit any IPA or publish a release.
+Use `gh workflow run ios.yml --ref main -f platform=macos-26-intel -f target=all` inside a checkout. Target choices are all, Devices, PictureOnly, Slengine or Simulator. The two device steps run independently, followed by packaging and tests. Verify extracted archives using `python3 Tools/inspect_ipa.py *.ipa` and compare their included SHA-256 files. If a local CLI cannot follow the artifact redirect, use the Actions run page or the authenticated GitHub connector. Artifacts expire after seven days. Do not commit any IPA or publish a release.
 
 Run `gh workflow run android.yml --ref main` to validate an ephemeral x86_64 API 33 system without an APK. The runner must expose KVM. The only UI images to upload are Android Settings and Display. Private comparisons stay outside public workflows.
 
