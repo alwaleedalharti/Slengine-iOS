@@ -26,8 +26,12 @@ run_emulator() {
 export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 image='system-images;android-33;google_apis;x86_64'
-if ! command -v emulator >/dev/null; then sdkmanager --install emulator; fi
-emulator -version | head -n 2
+if ! command -v emulator >/dev/null; then sdkmanager --install emulator > "$RUNNER_TEMP/emulator-install.log"; fi
+if ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep -F "libpulse.so.0 => not found";then
+  sudo -n apt-get update -qq
+  sudo -n apt-get install -y --no-install-recommends libpulse0 libnss3 libx11-6 libxcomposite1 libxcursor1 libxi6 libxtst6 libxrandr2 libxkbcommon0 libgl1
+fi
+emulator -version | sed -n "1,2p"
 run_emulator -accel-check
 if ! test -f "$ANDROID_HOME/system-images/android-33/google_apis/x86_64/system.img";then
   sdkmanager --install "$image" > "$RUNNER_TEMP/sdk-install.log" || { tail -c 1200 "$RUNNER_TEMP/sdk-install.log"; exit 1; }
