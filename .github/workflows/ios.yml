@@ -4,9 +4,9 @@ on:
     inputs:
       platform:
         type: choice
-        options: [macos-26, macos-15]
+        options: [macos-26, macos-15, macos-26-intel]
         default: macos-26
-        description: Standard Apple Silicon image
+        description: Standard GitHub macOS image
       target:
         type: choice
         options: [all, PictureOnly, Slengine, Simulator]
@@ -16,7 +16,7 @@ permissions:
   contents: read
 jobs:
   apple:
-    runs-on: ${{ inputs.platform == 'macos-15' && 'macos-15' || 'macos-26' }}
+    runs-on: ${{ inputs.platform == 'macos-15' && 'macos-15' || inputs.platform == 'macos-26-intel' && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 45
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
