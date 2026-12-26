@@ -29,7 +29,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
         domain: "Slengine", code: 1,
         userInfo: [
           NSLocalizedDescriptionKey:
-            "Prepare a fresh session in Slengine and check the shared group."
+            "Prepare a fresh session in Draft Lab and check the shared group."
         ]))
   }
   override func broadcastPaused() {

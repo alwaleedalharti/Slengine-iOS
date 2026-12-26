@@ -112,7 +112,7 @@ struct Diagnostics: View {
             Button(s.local("Cancel session", "إلغاء الجلسة"), role: .destructive) { s.clear() }
           #endif
         }.padding()
-      }.navigationTitle("Slengine · PiP")
+      }.navigationTitle("Draft Lab · PiP")
         .onAppear {
           picture.lines = { [weak s] in s?.lines() ?? [] }
           picture.compact = s.p.compact

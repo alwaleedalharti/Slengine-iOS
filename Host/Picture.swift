@@ -171,7 +171,7 @@ final class Picture: NSObject, ObservableObject, AVPictureInPictureSampleBufferP
       let rows =
         content.isEmpty
         ? [
-          "SLENGINE   •   PiP", "#\(counter)",
+          "DRAFT LAB   •   PiP", "#\(counter)",
           String(format: "%.2f s", ProcessInfo.processInfo.systemUptime),
         ] : content
       for (i, row) in rows.prefix(compact ? 3 : 5).enumerated() {

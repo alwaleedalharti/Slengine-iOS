@@ -11,7 +11,7 @@ import SwiftUI
         .environment(\.layoutDirection, store.arabic ? .rightToLeft : .leftToRight)
         .environment(\.locale, Locale(identifier: store.p.language))
         .alert(
-          "Slengine",
+          "Draft Lab",
           isPresented: Binding(get: { !store.error.isEmpty }, set: { if !$0 { store.error = "" } })
         ) {
           Button("OK") { store.error = "" }
@@ -30,7 +30,7 @@ struct Root: View {
       if !s.p.accepted {
         NavigationStack {
           Form {
-            Section("SLENGINE   /   iOS") {
+            Section("DRAFT LAB   /   iOS") {
               Text(
                 s.local(
                   "Unofficial fan project, not endorsed by Supercell. Use may break game rules and put your account at risk. Follow the rules and ask a parent if under 18.",
@@ -199,7 +199,7 @@ struct DraftScreen: View {
           LoadPack()
         }
       }
-      .navigationTitle("Slengine")
+      .navigationTitle("Draft Lab")
       .toolbar {
         Button(s.t("New draft")) {
           slot = nil
