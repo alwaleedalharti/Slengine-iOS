@@ -13,7 +13,19 @@ case "${1:-all}" in
   xcodebuild -list -project Slengine.xcodeproj
   ;;
  Simulator)
-  device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS" in k for x in v if "iPhone" in x["name"]))')
+  sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+  device=$(xcrun simctl list devices available -j | python3 -c '
+import json,sys
+available=json.load(sys.stdin)["devices"]
+preferred="iOS-"+sys.argv[1].replace(".","-")
+for runtime in sorted(available,key=lambda key: not key.endswith(preferred)):
+    if "iOS" not in runtime: continue
+    for d in available[runtime]:
+        if "iPhone" in d["name"]:
+            print(runtime,d["name"],file=sys.stderr)
+            print(d["udid"])
+            sys.exit(0)
+sys.exit("No available iPhone runtime")' "$sdk")
   xcodebuild "${common[@]}" -scheme Slengine -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO test 2>&1 | tee out/simulator.log
   ;;
  PictureOnly|Slengine)
